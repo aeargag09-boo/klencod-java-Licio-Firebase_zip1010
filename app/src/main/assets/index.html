@@ -1,0 +1,167 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1565d8">
+<title>Licio</title>
+<meta name="claude:search" content="Licio نموذج تجريبي لتطبيق دردشة عربي يشبه واتساب. يمكن فتح المحادثات وإرسال رسائل وروابط وملفات ومشاركة روابط تنزيل ألعاب من Google Play. Arabic chat app prototype, WhatsApp-like.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;800&display=swap">
+<style>
+/* تخطيط: قائمة محادثات ثم شاشة دردشة بحجم الهاتف */
+:root{--bg:#eef4fc;--panel:#fff;--fg:#1c1b33;--mute:#6b6a85;--accent:#1565d8;--on:#fff;--mine:#d3e6ff;--line:#dbe5f3;--spark:#c2410c}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b1320;--panel:#132033;--fg:#eeedfa;--mute:#a19fbd;--accent:#5aa2ff;--on:#06182f;--mine:#153d6f;--line:#24364f;--spark:#ffad7a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0b1320;--panel:#132033;--fg:#eeedfa;--mute:#a19fbd;--accent:#5aa2ff;--on:#06182f;--mine:#153d6f;--line:#24364f;--spark:#ffad7a;color-scheme:dark}
+html,body{height:100%}
+body{background:var(--bg);color:var(--fg);font:16px/1.6 Tajawal,system-ui,sans-serif}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0}
+#app{max-width:480px;margin:auto;height:100%;display:flex;flex-direction:column;background:var(--bg)}
+header{display:flex;align-items:center;gap:10px;padding-block:10px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));background:var(--panel);border-bottom:1px solid var(--line)}
+h1{margin:0;font-size:26px;font-weight:800;color:var(--accent)}
+h2{margin:0;font-size:18px}
+small{color:var(--mute);display:block;font-size:13px}
+button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.scroll{flex:1;overflow-y:auto;min-height:0}
+.row{display:flex;gap:12px;width:100%;align-items:center;padding:12px 16px;text-align:start;border-bottom:1px solid var(--line)}
+.row div:last-child{min-width:0}
+.row small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.av{width:46px;height:46px;border-radius:50%;background:var(--accent);color:var(--on);display:grid;place-items:center;font-weight:800;flex:none}
+#msgs{padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.m{max-width:82%;padding:8px 12px;border-radius:14px;background:var(--panel);align-self:flex-end;overflow-wrap:anywhere}
+.m.me{background:var(--mine);align-self:flex-start}
+.m a{color:var(--accent)}
+.m img{display:block;border-radius:8px;max-height:220px}
+.bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:var(--spark);width:0}
+.board{display:grid;grid-template-columns:repeat(3,56px);gap:5px;direction:ltr;margin-top:6px}
+.board button{height:56px;background:var(--bg);border-radius:8px;font-size:26px;font-weight:800}
+.again{color:var(--accent);font-weight:800;padding:6px 0 0}
+#tools{display:flex;gap:8px;padding:8px 12px 0;background:var(--panel)}
+#tools button{border:1px solid var(--line);border-radius:20px;padding:4px 14px}
+form{display:flex;gap:8px;padding:8px 12px 12px;background:var(--panel)}
+input[type=text]{flex:1;min-width:0;font:inherit;border:1px solid var(--line);border-radius:22px;padding:8px 16px;background:var(--bg);color:var(--fg)}
+.send{background:var(--accent);color:var(--on);border-radius:22px;padding:0 18px;font-weight:800}
+.note{padding:14px 16px;color:var(--mute);font-size:13px}
+#login{display:flex;flex-direction:column;justify-content:center;gap:14px;padding:24px;text-align:center}
+#login h1{font-size:44px}#login p{margin:0}
+#login form{flex-direction:column;padding:0;background:none}
+#login input,#login select{font:inherit;text-align:center;border:1px solid var(--line);border-radius:22px;padding:10px;background:var(--panel);color:var(--fg)}
+#login .send{padding:10px}
+#google{border:1px solid var(--line);border-radius:22px;padding:10px;background:var(--panel)}
+#picker{display:flex;flex-wrap:wrap;gap:8px;padding:8px 12px 0;background:var(--panel);direction:ltr}
+#picker button{background:var(--mine);border-radius:12px;padding:4px 12px}
+</style>
+<div id="app" dir="rtl" lang="ar">
+<div id="login" class="scroll">
+<h1>Licio</h1><p>سجّل الدخول للمتابعة</p>
+<form id="phoneForm"><select id="country" aria-label="الدولة"><option value="218">🇱🇾 ليبيا 218+</option><option value="20">🇪🇬 مصر 20+</option><option value="216">🇹🇳 تونس 216+</option><option value="213">🇩🇿 الجزائر 213+</option><option value="966">🇸🇦 السعودية 966+</option></select><input type="tel" id="phone" dir="ltr" placeholder="09X XXX XXXX" aria-label="رقم الهاتف" required><button class="send">إرسال رمز التحقق</button></form>
+<form id="codeForm" hidden><input type="text" id="code" dir="ltr" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="رمز التحقق" aria-label="رمز التحقق" required><button class="send">تأكيد</button><button type="button" id="changePhone">تغيير الرقم</button></form>
+<p id="status" role="status"></p>
+<button type="button" id="google">المتابعة بحساب Google</button>
+<small id="demo">دخول تجريبي: لا يُرسل رمز تحقق، ولا يتصل بـ Google، ولا يُحفظ رقمك.</small>
+</div>
+<header id="top" hidden>
+<button id="back" hidden aria-label="رجوع">➜</button>
+<div><h1 id="brand">Licio</h1><h2 id="name" hidden></h2></div>
+<button type="button" id="logout" hidden style="margin-inline-start:auto">خروج</button>
+</header>
+<div id="list" class="scroll" hidden></div>
+<div id="msgs" class="scroll" hidden></div>
+<div id="composer" hidden>
+<div id="tools"><button type="button" id="fileBtn">📎 ملف</button><button type="button" id="gameBtn">🎮 لعبة</button><button type="button" id="recBtn">🎤 تسجيل</button></div>
+<div id="picker" hidden></div>
+<form id="form"><input type="text" id="text" placeholder="اكتب رسالة أو الصق رابطاً" autocomplete="off"><button class="send">إرسال</button></form>
+<input type="file" id="file" hidden><input type="file" id="audio" accept="audio/*" capture hidden>
+</div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const chats=[
+{n:"أحمد (صديق)",m:[{t:"مرحباً! جرّب ترسل لي لعبة 🎮"}]},
+{n:"أمي",m:[{t:"أرسل لي صور العائلة يا بني"}]},
+{n:"العائلة",m:[{t:"هذا رابط للتجربة https://example.com"}]}];
+let cur=null;
+const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
+const preview=m=>m.a?"🎤 رسالة صوتية":m.f?"📎 "+m.f.name:m.g?"🎮 "+m.g[0]:m.t;
+function showList(){
+ cur=null;$("list").replaceChildren();
+ chats.forEach(c=>{const b=el("button","row"),d=el("div");d.append(el("strong",null,c.n),el("small",null,preview(c.m.at(-1))));b.append(el("span","av",c.n[0]),d);b.onclick=()=>open(c);$("list").append(b)});
+ $("list").append(el("p","note","نسخة تجريبية: الأسماء أمثلة، والرسائل لا تصل إلى أشخاص حقيقيين وتُمحى عند إغلاق الصفحة."));
+ view(false);
+}
+function view(chat){$("list").hidden=chat;$("msgs").hidden=$("composer").hidden=$("back").hidden=$("name").hidden=!chat;$("brand").hidden=chat;$("logout").hidden=chat||!native}
+function open(c){cur=c;$("picker").hidden=true;$("name").textContent=c.n;view(true);draw()}
+function draw(){
+ $("msgs").replaceChildren(...cur.m.map(bubble));
+ $("msgs").scrollTop=$("msgs").scrollHeight;
+}
+function bubble(m){
+ const d=el("div","m"+(m.me?" me":""));
+ if(m.a){const a=el("audio");a.controls=true;a.src=m.a;a.style.maxWidth="100%";d.append(a)}
+ else if(m.g)game(d,m.g);
+ else if(m.f){
+  if(m.f.url){const i=el("img");i.src=m.f.url;i.alt=m.f.name;d.append(i)}
+  d.append(el("strong",null,"📎 "+m.f.name),el("small",null,"\u2066"+m.f.size+"\u2069"));
+  const bar=el("div","bar"),fill=el("i");bar.append(fill);d.append(bar);
+  const step=()=>{m.f.p=Math.min(100,(m.f.p||0)+4);fill.style.width=m.f.p+"%";if(m.f.p<100&&d.isConnected)setTimeout(step,80)};
+  fill.style.width=(m.f.p||0)+"%";setTimeout(step,50);
+ } else m.t.split(/(https?:\/\/\S+)/).forEach((s,i)=>{
+  if(i%2){const a=el("a",null,s);a.href=s;a.target="_blank";a.rel="noopener";d.append(a)}else d.append(s)});
+ return d;
+}
+const games=[["Subway Surfers","com.kiloo.subwaysurf"],["Candy Crush Saga","com.king.candycrushsaga"],["Clash of Clans","com.supercell.clashofclans"],["PUBG Mobile","com.tencent.ig"],["Free Fire","com.dts.freefireth"]];
+function game(d,g){
+ const a=el("a",null,"تنزيل من Google Play");a.href="https://play.google.com/store/apps/details?id="+g[1];a.target="_blank";a.rel="noopener";
+ d.append(el("strong",null,"🎮 "+g[0]),el("br"),a);
+}
+const push=m=>{cur.m.push({me:true,...m});draw()};
+$("back").onclick=()=>{if(rec&&rec.state==="recording")rec.stop();showList()};
+$("form").onsubmit=e=>{e.preventDefault();const t=$("text").value.trim();if(!t)return;push({t});$("text").value=""};
+games.forEach(g=>{const b=el("button",null,g[0]);b.type="button";b.onclick=()=>{$("picker").hidden=true;push({g})};$("picker").append(b)});
+$("gameBtn").onclick=()=>{$("picker").hidden=!$("picker").hidden};
+$("fileBtn").onclick=()=>$("file").click();
+$("file").onchange=()=>{const f=$("file").files[0];if(!f)return;
+ const s=f.size>=1e9?(f.size/1e9).toFixed(2)+" GB":f.size>=1e6?(f.size/1e6).toFixed(1)+" MB":Math.ceil(f.size/1e3)+" KB";
+ push({f:{name:f.name,size:s,url:f.type.startsWith("image/")?URL.createObjectURL(f):null}});$("file").value=""};
+let rec=null;
+const idle=()=>{rec=null;$("recBtn").textContent="🎤 تسجيل"};
+$("recBtn").onclick=async()=>{
+ if(rec){if(rec.state==="recording")rec.stop();return}
+ const chat=cur;
+ try{
+  const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+  const parts=[];rec=new MediaRecorder(stream);
+  rec.ondataavailable=e=>parts.push(e.data);
+  rec.onstop=()=>{stream.getTracks().forEach(t=>t.stop());chat.m.push({me:true,a:URL.createObjectURL(new Blob(parts,{type:rec.mimeType}))});idle();if(cur===chat)draw()};
+  rec.start();$("recBtn").textContent="⏹ إيقاف وإرسال";
+ }catch(e){idle();$("audio").click()}
+};
+$("audio").onchange=()=>{const f=$("audio").files[0];if(f)push({a:URL.createObjectURL(f)});$("audio").value=""};
+const native=window.AndroidAuth; // غير موجود في نسخة الويب التجريبية
+const status=t=>$("status").textContent=t;
+const busy=v=>document.querySelectorAll("#login button").forEach(b=>b.disabled=v);
+const step=code=>{$("phoneForm").hidden=code;$("codeForm").hidden=!code;$("google").hidden=code;$("code").value="";status("")};
+const enter=()=>{busy(false);step(false);$("phone").value="";$("login").hidden=true;$("top").hidden=false;showList()};
+// يحوّل الأرقام العربية ويحذف الصفر الأول
+const digits=s=>s.replace(/[٠-٩]/g,d=>d.charCodeAt(0)-1632).replace(/[۰-۹]/g,d=>d.charCodeAt(0)-1776).replace(/[\s()-]/g,"");
+const fullPhone=()=>{const n=digits($("phone").value);
+ const p=n.startsWith("+")?n:n.startsWith("00")?"+"+n.slice(2):"+"+$("country").value+n.replace(/^0/,"");
+ return /^\+[1-9][0-9]{7,14}$/.test(p)?p:null};
+$("phoneForm").onsubmit=e=>{e.preventDefault();if(!native)return enter();
+ const p=fullPhone();if(!p)return status("رقم الهاتف غير صحيح");
+ busy(true);status("جارٍ إرسال الرمز…");native.sendCode(p)};
+$("codeForm").onsubmit=e=>{e.preventDefault();const c=digits($("code").value);
+ if(!/^[0-9]{6}$/.test(c))return status("الرمز مكوّن من 6 أرقام");
+ busy(true);status("جارٍ التحقق…");native.verifyCode(c)};
+$("changePhone").onclick=()=>step(false);
+$("google").onclick=()=>{if(!native)return enter();busy(true);status("");native.google()};
+$("logout").onclick=()=>{native.signOut();$("logout").hidden=$("top").hidden=$("list").hidden=true;$("login").hidden=false};
+window.licio={onCodeSent:()=>{busy(false);step(true)},onSignedIn:enter,onError:t=>{busy(false);status(t)}};
+// زر الرجوع: يعيد true إذا عالجته الصفحة
+window.licioBack=()=>{if(!$("login").hidden){if($("codeForm").hidden)return false;busy(false);step(false);return true}
+ if(cur){$("back").click();return true}return false};
+if(native){$("demo").hidden=true;if(native.isSignedIn())enter()}
+</script>
